@@ -211,15 +211,11 @@
       }
     }
 
-    function clampPercent(value) {
-      return Math.round(Math.max(0, Math.min(100, value)));
-    }
-
     function dragTo(point) {
       var box = stage.getBoundingClientRect();
 
-      form.elements.x.value = clampPercent((point.clientX - box.left) / box.width * 100);
-      form.elements.y.value = clampPercent((point.clientY - box.top) / box.height * 100);
+      form.elements.x.value = (point.clientX - box.left) / box.width * 100;
+      form.elements.y.value = (point.clientY - box.top) / box.height * 100;
       refresh();
     }
 
