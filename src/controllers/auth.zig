@@ -50,7 +50,7 @@ pub fn register(database: *fr.Session, visit: *Visit, mailer: *const Mailer) !vo
         return showRegister(visit);
     };
 
-    try visit.redirect("/login", .registered);
+    try visit.redirect("/login", "registered");
 }
 
 pub fn sendConfirmation(database: *fr.Session, visit: *Visit, mailer: *const Mailer, user_id: u32, username: []const u8, email: []const u8) !void {
@@ -77,10 +77,10 @@ pub fn confirm(database: *fr.Session, visit: *Visit) !void {
     }
 
     if (visit.maybe_user != null) {
-        return visit.redirect("/account", .confirmed);
+        return visit.redirect("/account", "confirmed");
     }
 
-    try visit.redirect("/login", .confirmed);
+    try visit.redirect("/login", "confirmed");
 }
 
 fn queryToken(visit: *Visit) ![]const u8 {
@@ -143,7 +143,7 @@ pub fn login(database: *fr.Session, visit: *Visit, mailer: *const Mailer) !void 
 
 pub fn logout(visit: *Visit) !void {
     try visit.logOut();
-    try visit.redirect("/", .logged_out);
+    try visit.redirect("/", "logged_out");
 }
 
 pub fn showForgot(visit: *Visit) !void {
@@ -175,7 +175,7 @@ pub fn forgot(database: *fr.Session, visit: *Visit, mailer: *const Mailer) !void
         }
     }
 
-    try visit.redirect("/login", .reset_sent);
+    try visit.redirect("/login", "reset_sent");
 }
 
 pub fn showReset(visit: *Visit) !void {
@@ -208,5 +208,5 @@ pub fn reset(database: *fr.Session, visit: *Visit) !void {
     // Opening the link proved who owns the address.
     _ = try User.confirmEmail(database, mail_token.user_id, mail_token.email);
 
-    try visit.redirect("/login", .password_reset);
+    try visit.redirect("/login", "password_reset");
 }

@@ -86,10 +86,10 @@ pub fn updateProfile(database: *fr.Session, visit: *Visit, mailer: *const Mailer
     }
 
     if (is_email_changed) {
-        return visit.redirect("/account", .email_pending);
+        return visit.redirect("/account", "email_pending");
     }
 
-    try visit.redirect("/account", .profile_saved);
+    try visit.redirect("/account", "profile_saved");
 }
 
 pub fn updateNotifications(database: *fr.Session, visit: *Visit) !void {
@@ -97,5 +97,5 @@ pub fn updateNotifications(database: *fr.Session, visit: *Visit) !void {
     const choice = try visit.field("notify_comments");
 
     try User.setNotifyComments(database, user.id, std.mem.eql(u8, choice, "on"));
-    try visit.redirect("/account", .notifications_saved);
+    try visit.redirect("/account", "notifications_saved");
 }

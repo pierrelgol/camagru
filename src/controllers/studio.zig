@@ -76,7 +76,7 @@ pub fn createPhoto(database: *fr.Session, visit: *Visit) !void {
     };
 
     try Photo.create(database, user.id, picture);
-    try visit.redirect("/studio", .captured);
+    try visit.redirect("/studio", "captured");
 }
 
 fn findSticker(name: []const u8) ?Sticker {
@@ -106,5 +106,5 @@ pub fn deletePhoto(database: *fr.Session, visit: *Visit, id: u32) !void {
         return error.NotFound;
     }
 
-    try visit.redirect("/studio", .photo_deleted);
+    try visit.redirect("/studio", "photo_deleted");
 }

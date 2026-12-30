@@ -13,35 +13,19 @@ const log = std.log.scoped(.camagru);
 const session_cookie_name = "sid";
 const session_lifetime_seconds = 7 * 24 * 60 * 60;
 
-pub const Notice = enum {
-    login_required,
-    registered,
-    confirmed,
-    logged_out,
-    reset_sent,
-    password_reset,
-    profile_saved,
-    email_pending,
-    notifications_saved,
-    captured,
-    photo_deleted,
-
-    fn message(self: Notice) []const u8 {
-        return switch (self) {
-            .login_required => "Please log in first: the studio, likes and comments are for members.",
-            .registered => "Almost there! Open the link we just emailed you to confirm your account.",
-            .confirmed => "Your email address is confirmed.",
-            .logged_out => "You are logged out.",
-            .reset_sent => "If an account uses that address, a reset link is on its way.",
-            .password_reset => "Your password is changed. You can log in now.",
-            .profile_saved => "Your account is updated.",
-            .email_pending => "Your account is updated. The new address takes effect once you open the link we sent to it.",
-            .notifications_saved => "Your notification preference is saved.",
-            .captured => "Your photo is in the gallery.",
-            .photo_deleted => "The photo is deleted.",
-        };
-    }
-};
+const notice_messages: std.StaticStringMap([]const u8) = .initComptime(.{
+    .{ "login_required", "Please log in first: the studio, likes and comments are for members." },
+    .{ "registered", "Almost there! Open the link we just emailed you to confirm your account." },
+    .{ "confirmed", "Your email address is confirmed." },
+    .{ "logged_out", "You are logged out." },
+    .{ "reset_sent", "If an account uses that address, a reset link is on its way." },
+    .{ "password_reset", "Your password is changed. You can log in now." },
+    .{ "profile_saved", "Your account is updated." },
+    .{ "email_pending", "Your account is updated. The new address takes effect once you open the link we sent to it." },
+    .{ "notifications_saved", "Your notification preference is saved." },
+    .{ "captured", "Your photo is in the gallery." },
+    .{ "photo_deleted", "The photo is deleted." },
+});
 
 io: std.Io,
 arena: std.mem.Allocator,
@@ -113,11 +97,7 @@ fn load(context: *tk.Context) !Self {
 
 fn runChildren(self: *Self, context: *tk.Context) !void {
     const query = try self.request.query();
-    const notice_name = query.get("notice") orelse "";
-
-    if (std.meta.stringToEnum(Notice, notice_name)) |notice| {
-        self.notice_message = notice.message();
-    }
+    self.notice_message = notice_messages.get(query.get("notice") orelse "") orelse "";
 
     if (self.request.method != .GET) {
         try self.checkCsrfToken();
@@ -239,8 +219,10 @@ fn username(self: *const Self) []const u8 {
     return user.username;
 }
 
-pub fn redirect(self: *Self, path: []const u8, notice: Notice) !void {
-    self.redirectWithoutNotice(try std.fmt.allocPrint(self.arena, "{s}?notice={t}", .{ path, notice }));
+pub fn redirect(self: *Self, comptime path: []const u8, comptime notice: []const u8) !void {
+    comptime std.debug.assert(notice_messages.has(notice));
+
+    self.redirectWithoutNotice(path ++ "?notice=" ++ notice);
 }
 
 pub fn redirectToPhoto(self: *Self, photo_id: u32) !void {
@@ -257,7 +239,7 @@ fn showError(context: *tk.Context, err: anyerror) anyerror!void {
     context.responded = true;
 
     switch (err) {
-        error.Unauthorized => return self.redirect("/login", .login_required),
+        error.Unauthorized => return self.redirect("/login", "login_required"),
         error.NotFound, error.InvalidCharacter, error.Overflow => {
             self.response.setStatus(.not_found);
             self.error_message = "There is nothing at this address.";
