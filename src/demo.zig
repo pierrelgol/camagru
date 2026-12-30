@@ -62,11 +62,9 @@ pub fn fillEmptyGallery(io: std.Io, arena: std.mem.Allocator, database: *fr.Sess
 
 fn takePhoto(io: std.Io, arena: std.mem.Allocator, member: Member) !image.Picture {
     const face_path = try std.fmt.allocPrint(arena, "demo/{s}.jpg", .{member.username});
-    const sticker_path = try std.fmt.allocPrint(arena, "public/stickers/{s}.png", .{member.sticker});
     const face = try std.Io.Dir.cwd().readFileAlloc(io, face_path, arena, .unlimited);
-    const sticker = try std.Io.Dir.cwd().readFileAlloc(io, sticker_path, arena, .unlimited);
 
-    return image.compose(io, arena, &.{face}, sticker, member.placement);
+    return image.compose(io, arena, &.{face}, member.sticker, member.placement);
 }
 
 test fillEmptyGallery {

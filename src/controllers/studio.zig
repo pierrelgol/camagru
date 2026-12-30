@@ -61,10 +61,7 @@ pub fn createPhoto(database: *fr.Session, visit: *Visit) !void {
         return visit.refuse("That is a lot of photos. Please wait a few minutes.", showStudio);
     }
 
-    const sticker_path = try std.fmt.allocPrint(visit.arena, "public/stickers/{s}.png", .{sticker.name});
-    const sticker_png = try std.Io.Dir.cwd().readFileAlloc(visit.io, sticker_path, visit.arena, .unlimited);
-
-    const picture = image.compose(visit.io, visit.arena, frames, sticker_png, placement) catch |err| switch (err) {
+    const picture = image.compose(visit.io, visit.arena, frames, sticker.name, placement) catch |err| switch (err) {
         error.InvalidImage => {
             return visit.refuse("We can only use PNG or JPEG images of up to 25 megapixels.", showStudio);
         },

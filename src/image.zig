@@ -46,8 +46,11 @@ extern fn gdImageDestroy(canvas: *Canvas) void;
 extern fn gdFree(pointer: *anyopaque) void;
 
 /// One frame gives a JPEG, several give an animated GIF.
-pub fn compose(io: std.Io, arena: std.mem.Allocator, frames: []const []const u8, sticker_png: []const u8, placement: Placement) !Picture {
+pub fn compose(io: std.Io, arena: std.mem.Allocator, frames: []const []const u8, sticker_name: []const u8, placement: Placement) !Picture {
     std.debug.assert(frames.len > 0);
+
+    const sticker_path = try std.fmt.allocPrint(arena, "public/stickers/{s}.png", .{sticker_name});
+    const sticker_png = try std.Io.Dir.cwd().readFileAlloc(io, sticker_path, arena, .unlimited);
 
     if (frames.len == 1) {
         const canvas = try superpose(io, frames[0], sticker_png, placement, still_size);
