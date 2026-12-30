@@ -209,6 +209,12 @@ pub fn render(self: *Self, comptime page: view.Page, data: anytype) !void {
     });
 }
 
+/// Shows a form again with the reason it was refused.
+pub fn refuse(self: *Self, message: []const u8, comptime showForm: anytype) !void {
+    self.error_message = message;
+    try showForm(self);
+}
+
 pub fn csrfToken(self: *const Self) []const u8 {
     return &self.csrf_token;
 }

@@ -29,13 +29,13 @@ const stickers: []const Sticker = &.{
     .{ .name = "frame", .label = "Picture frame", .default_scale = 100 },
 };
 
-pub fn showStudio(database: *fr.Session, visit: *Visit) !void {
+pub fn showStudio(visit: *Visit) !void {
     const user = try visit.requireUser();
 
     try visit.render(view.studio, .{
         .csrf_token = visit.csrfToken(),
         .stickers = stickers,
-        .photos = try Photo.listByUser(database, user.id),
+        .photos = try Photo.listByUser(visit.database, user.id),
     });
 }
 
@@ -44,8 +44,7 @@ pub fn createPhoto(database: *fr.Session, visit: *Visit) !void {
     const frames = try visit.files("frame");
 
     const sticker = findSticker(try visit.field("sticker")) orelse {
-        visit.error_message = "Pick a sticker first.";
-        return showStudio(database, visit);
+        return visit.refuse("Pick a sticker first.", showStudio);
     };
 
     const placement: image.Placement = .{
@@ -55,13 +54,11 @@ pub fn createPhoto(database: *fr.Session, visit: *Visit) !void {
     };
 
     if (frames.len == 0 or frames.len > max_frame_count) {
-        visit.error_message = "Take a picture or choose an image first.";
-        return showStudio(database, visit);
+        return visit.refuse("Take a picture or choose an image first.", showStudio);
     }
 
     if (!try security.isAttemptAllowed(database, "capture", user.username, 60)) {
-        visit.error_message = "That is a lot of photos. Please wait a few minutes.";
-        return showStudio(database, visit);
+        return visit.refuse("That is a lot of photos. Please wait a few minutes.", showStudio);
     }
 
     const sticker_path = try std.fmt.allocPrint(visit.arena, "public/stickers/{s}.png", .{sticker.name});
@@ -69,8 +66,7 @@ pub fn createPhoto(database: *fr.Session, visit: *Visit) !void {
 
     const picture = image.compose(visit.io, visit.arena, frames, sticker_png, placement) catch |err| switch (err) {
         error.InvalidImage => {
-            visit.error_message = "We can only use PNG or JPEG images of up to 25 megapixels.";
-            return showStudio(database, visit);
+            return visit.refuse("We can only use PNG or JPEG images of up to 25 megapixels.", showStudio);
         },
         else => return err,
     };

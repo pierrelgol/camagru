@@ -31,32 +31,27 @@ pub fn updateProfile(database: *fr.Session, visit: *Visit, mailer: *const Mailer
     const current_password = try visit.field("current_password");
 
     if (validation.usernameProblem(username) orelse validation.emailProblem(email)) |problem| {
-        visit.error_message = problem;
-        return showAccount(visit);
+        return visit.refuse(problem, showAccount);
     }
 
     if (new_password.len > 0) {
         if (validation.passwordProblem(new_password)) |problem| {
-            visit.error_message = problem;
-            return showAccount(visit);
+            return visit.refuse(problem, showAccount);
         }
     }
 
     if (!try security.isAttemptAllowed(database, "account", user.username, 10)) {
-        visit.error_message = "Too many attempts. Please wait 15 minutes.";
-        return showAccount(visit);
+        return visit.refuse("Too many attempts. Please wait 15 minutes.", showAccount);
     }
 
     if (current_password.len > validation.max_password_length or
         !try security.isPasswordCorrect(visit.arena, visit.io, user.password_hash, current_password))
     {
-        visit.error_message = "Your current password is wrong.";
-        return showAccount(visit);
+        return visit.refuse("Your current password is wrong.", showAccount);
     }
 
     if (try User.isTakenByAnother(database, user.id, username, email)) {
-        visit.error_message = "That username or email address is already in use.";
-        return showAccount(visit);
+        return visit.refuse("That username or email address is already in use.", showAccount);
     }
 
     if (new_password.len > 0) {
@@ -69,8 +64,7 @@ pub fn updateProfile(database: *fr.Session, visit: *Visit, mailer: *const Mailer
         auth.sendConfirmation(database, visit, mailer, user.id, username, email) catch |err| {
             log.err("confirmation mail not sent: {t}", .{err});
 
-            visit.error_message = "We could not send an email to that address. Nothing was changed.";
-            return showAccount(visit);
+            return visit.refuse("We could not send an email to that address. Nothing was changed.", showAccount);
         };
     }
 

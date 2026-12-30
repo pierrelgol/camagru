@@ -31,23 +31,20 @@ pub fn register(database: *fr.Session, visit: *Visit, mailer: *const Mailer) !vo
         validation.passwordProblem(password);
 
     if (maybe_problem) |problem| {
-        visit.error_message = problem;
-        return showRegister(visit);
+        return visit.refuse(problem, showRegister);
     }
 
     const password_hash = try security.hashPassword(visit.arena, visit.io, password);
 
     const user_id = try User.create(database, username, email, password_hash) orelse {
-        visit.error_message = "That username or email address is already in use.";
-        return showRegister(visit);
+        return visit.refuse("That username or email address is already in use.", showRegister);
     };
 
     sendConfirmation(database, visit, mailer, user_id, username, email) catch |err| {
         log.err("confirmation mail not sent: {t}", .{err});
         try database.delete(User, user_id);
 
-        visit.error_message = "We could not send an email to that address. Please try again later.";
-        return showRegister(visit);
+        return visit.refuse("We could not send an email to that address. Please try again later.", showRegister);
     };
 
     try visit.redirect("/login", "registered");
@@ -67,13 +64,11 @@ pub fn sendConfirmation(database: *fr.Session, visit: *Visit, mailer: *const Mai
 
 pub fn confirm(database: *fr.Session, visit: *Visit) !void {
     const mail_token = try MailToken.consume(database, .confirm_email, try queryToken(visit)) orelse {
-        visit.error_message = expired_link_message;
-        return showLogin(visit);
+        return visit.refuse(expired_link_message, showLogin);
     };
 
     if (!try User.confirmEmail(database, mail_token.user_id, mail_token.email)) {
-        visit.error_message = "That email address is already in use.";
-        return showLogin(visit);
+        return visit.refuse("That email address is already in use.", showLogin);
     }
 
     if (visit.maybe_user != null) {
@@ -102,13 +97,11 @@ pub fn login(database: *fr.Session, visit: *Visit, mailer: *const Mailer) !void 
     const wrong_credentials_message = "Wrong username or password.";
 
     if (validation.usernameProblem(username) != null or password.len > validation.max_password_length) {
-        visit.error_message = wrong_credentials_message;
-        return showLogin(visit);
+        return visit.refuse(wrong_credentials_message, showLogin);
     }
 
     if (!try security.isAttemptAllowed(database, "login", username, 10)) {
-        visit.error_message = "Too many attempts. Please wait 15 minutes.";
-        return showLogin(visit);
+        return visit.refuse("Too many attempts. Please wait 15 minutes.", showLogin);
     }
 
     var maybe_password_hash: ?[]const u8 = null;
@@ -119,8 +112,7 @@ pub fn login(database: *fr.Session, visit: *Visit, mailer: *const Mailer) !void 
     }
 
     if (!try security.isPasswordCorrect(visit.arena, visit.io, maybe_password_hash, password)) {
-        visit.error_message = wrong_credentials_message;
-        return showLogin(visit);
+        return visit.refuse(wrong_credentials_message, showLogin);
     }
 
     const user = maybe_user orelse unreachable;
@@ -154,8 +146,7 @@ pub fn forgot(database: *fr.Session, visit: *Visit, mailer: *const Mailer) !void
     const email = try visit.trimmedField("email");
 
     if (validation.emailProblem(email)) |problem| {
-        visit.error_message = problem;
-        return showForgot(visit);
+        return visit.refuse(problem, showForgot);
     }
 
     if (try database.query(User).findBy("email", email)) |user| {
@@ -196,8 +187,7 @@ pub fn reset(database: *fr.Session, visit: *Visit) !void {
     }
 
     const mail_token = try MailToken.consume(database, .reset_password, token) orelse {
-        visit.error_message = expired_link_message;
-        return showForgot(visit);
+        return visit.refuse(expired_link_message, showForgot);
     };
 
     const password_hash = try security.hashPassword(visit.arena, visit.io, password);
