@@ -2,7 +2,6 @@ const std = @import("std");
 const tk = @import("tokamak");
 const fr = @import("fridge");
 
-const Config = @import("../Config.zig");
 const Mailer = @import("../Mailer.zig");
 const Photo = @import("../models/Photo.zig");
 const User = @import("../models/User.zig");
@@ -35,18 +34,14 @@ pub fn showGallery(database: *fr.Session, visit: *Visit, query: GalleryQuery) !v
     });
 }
 
-pub fn showPhoto(database: *fr.Session, visit: *Visit, config: *const Config, id: u32) !void {
-    try renderPhoto(database, visit, config, id, "");
-}
-
-fn renderPhoto(database: *fr.Session, visit: *Visit, config: *const Config, id: u32, comment_draft: []const u8) !void {
+pub fn showPhoto(database: *fr.Session, visit: *Visit, id: u32) !void {
     const card = try Photo.find(database, viewerId(visit), id) orelse return error.NotFound;
-    const url: []const u8 = try std.fmt.allocPrint(visit.arena, "{s}/photo/{d}", .{ config.site_url, id });
+    const url: []const u8 = try std.fmt.allocPrint(visit.arena, "{s}/photo/{d}", .{ visit.config.site_url, id });
 
     try visit.render(view.photo, .{
         .card = card,
         .id = id,
-        .comment_draft = comment_draft,
+        .comment_draft = try visit.trimmedField("body"),
         .comments = try Photo.listComments(database, id),
         .is_logged_in = card.is_logged_in,
         .csrf_token = visit.csrfToken(),
@@ -83,7 +78,7 @@ pub fn toggleLike(database: *fr.Session, visit: *Visit, id: u32) !void {
     try visit.redirectToPhoto(id);
 }
 
-pub fn addComment(database: *fr.Session, visit: *Visit, mailer: *const Mailer, config: *const Config, id: u32) !void {
+pub fn addComment(database: *fr.Session, visit: *Visit, mailer: *const Mailer, id: u32) !void {
     const user = try visit.requireUser();
     const author = try User.findByPhoto(database, id) orelse return error.NotFound;
     // Browsers send two characters for each line break but count one.
@@ -92,12 +87,12 @@ pub fn addComment(database: *fr.Session, visit: *Visit, mailer: *const Mailer, c
 
     if (character_count == 0 or character_count > validation.max_comment_length) {
         visit.error_message = "Comments have 1 to 500 characters.";
-        return renderPhoto(database, visit, config, id, body);
+        return showPhoto(database, visit, id);
     }
 
     if (!try security.isAttemptAllowed(database, "comment", user.username, 30)) {
         visit.error_message = "That is a lot of comments. Please wait a few minutes.";
-        return renderPhoto(database, visit, config, id, body);
+        return showPhoto(database, visit, id);
     }
 
     try Photo.addComment(database, user.id, id, body);
