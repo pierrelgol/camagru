@@ -18,7 +18,8 @@ server: std.process.Child,
 server_log_path: []const u8,
 port: u16,
 mail_server: std.Io.net.Server,
-mails: std.ArrayList([]const u8),
+/// Every mail received so far, one after the other.
+mails: std.ArrayList(u8),
 mails_mutex: std.Io.Mutex,
 password_hash: []const u8,
 database: fr.Session,
@@ -154,13 +155,7 @@ pub fn countMails(self: *Self, recipient: []const u8) !usize {
     try self.mails_mutex.lock(io);
     defer self.mails_mutex.unlock(io);
 
-    var mail_count: usize = 0;
-
-    for (self.mails.items) |mail| {
-        mail_count += @intFromBool(std.mem.indexOf(u8, mail, recipient) != null);
-    }
-
-    return mail_count;
+    return std.mem.count(u8, self.mails.items, recipient);
 }
 
 /// Returns the path of the link in the latest mail, such as "/confirm?token=...".
@@ -170,22 +165,12 @@ pub fn latestMailedPath(self: *Self, recipient: []const u8) ![]const u8 {
     defer self.mails_mutex.unlock(io);
 
     const site_url = try std.fmt.allocPrint(self.arena_state.allocator(), "http://localhost:{d}", .{self.port});
-    var index = self.mails.items.len;
+    const mail_start = std.mem.findLast(u8, self.mails.items, recipient) orelse return error.NoMail;
+    const url_start = std.mem.findPos(u8, self.mails.items, mail_start, site_url) orelse return error.NoLinkInMail;
+    const path_start = url_start + site_url.len;
+    const path_end = std.mem.findScalarPos(u8, self.mails.items, path_start, '\r') orelse return error.NoLinkInMail;
 
-    while (index > 0) {
-        index -= 1;
-        const mail = self.mails.items[index];
-
-        if (std.mem.indexOf(u8, mail, recipient) != null) {
-            const url_start = std.mem.indexOf(u8, mail, site_url) orelse return error.NoLinkInMail;
-            const path_start = url_start + site_url.len;
-            const path_end = std.mem.indexOfScalarPos(u8, mail, path_start, '\r') orelse return error.NoLinkInMail;
-
-            return mail[path_start..path_end];
-        }
-    }
-
-    return error.NoMail;
+    return self.arena_state.allocator().dupe(u8, self.mails.items[path_start..path_end]);
 }
 
 fn receiveMails(self: *Self) void {
@@ -203,32 +188,21 @@ fn receiveMails(self: *Self) void {
 
 fn receiveMail(self: *Self, stream: std.Io.net.Stream) !void {
     const io = self.threaded.io();
-    const arena = std.heap.page_allocator;
     var read_buffer: [4096]u8 = undefined;
     var stream_reader = stream.reader(io, &read_buffer);
     var stream_writer = stream.writer(io, &.{});
     const reader = &stream_reader.interface;
     const writer = &stream_writer.interface;
 
-    var mail: std.ArrayList(u8) = .empty;
-    var is_in_message = false;
-
     try writer.writeAll("220 test\r\n");
 
     while (true) {
         const line = try reader.takeDelimiterInclusive('\n');
 
-        if (is_in_message) {
-            if (std.mem.eql(u8, line, ".\r\n")) {
-                is_in_message = false;
-                try self.storeMail(mail.items);
-                try writer.writeAll("250 stored\r\n");
-            } else {
-                try mail.appendSlice(arena, line);
-            }
-        } else if (std.mem.startsWith(u8, line, "DATA")) {
-            is_in_message = true;
+        if (std.mem.startsWith(u8, line, "DATA")) {
             try writer.writeAll("354 go on\r\n");
+            try self.storeMail(reader);
+            try writer.writeAll("250 stored\r\n");
         } else if (std.mem.startsWith(u8, line, "QUIT")) {
             return;
         } else {
@@ -237,10 +211,18 @@ fn receiveMail(self: *Self, stream: std.Io.net.Stream) !void {
     }
 }
 
-fn storeMail(self: *Self, mail: []const u8) !void {
+fn storeMail(self: *Self, reader: *std.Io.Reader) !void {
     const io = self.threaded.io();
     try self.mails_mutex.lock(io);
     defer self.mails_mutex.unlock(io);
 
-    try self.mails.append(std.heap.page_allocator, mail);
+    while (true) {
+        const line = try reader.takeDelimiterInclusive('\n');
+
+        if (std.mem.eql(u8, line, ".\r\n")) {
+            return;
+        }
+
+        try self.mails.appendSlice(std.heap.page_allocator, line);
+    }
 }
