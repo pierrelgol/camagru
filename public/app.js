@@ -13,15 +13,13 @@
     return document.getElementById(id);
   }
 
-  function parsePage(html) {
-    return new DOMParser().parseFromString(html, 'text/html');
-  }
-
   function fetchPage(url, options) {
     options.credentials = 'same-origin';
     return fetch(url, options).then(function (response) {
       return response.text().then(function (html) {
-        return { url: response.url, status: response.status, document: parsePage(html) };
+        var fresh = new DOMParser().parseFromString(html, 'text/html');
+
+        return { url: response.url, status: response.status, document: fresh };
       });
     });
   }
@@ -43,9 +41,7 @@
     var postNumber = postCount;
     selectors.forEach(function (selector) { latestPosts[selector] = postNumber; });
 
-    if (button) {
-      button.disabled = true;
-    }
+    button.disabled = true;
 
     return fetchPage(url, { method: 'POST', body: formData }).then(function (page) {
       // The session ended or the photo is gone: this page is out of date.
@@ -80,9 +76,7 @@
     }).catch(function () {
       showError('Camagru cannot be reached. Check your connection and try again.');
     }).then(function () {
-      if (button) {
-        button.disabled = false;
-      }
+      button.disabled = false;
     });
   }
 
@@ -292,7 +286,7 @@
       });
 
       takeGif.textContent = 'Record GIF';
-      postAndSwap(form.action, formData, form.getAttribute('data-swap')).then(finishCapture);
+      postAndSwap(form.action, formData, form.getAttribute('data-swap'), takePhoto).then(finishCapture);
     }
 
     form.addEventListener('submit', function (event) {
