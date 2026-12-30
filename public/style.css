@@ -11,8 +11,6 @@ body {
 
 a { color: #0b5673; }
 
-img { max-width: 100%; }
-
 h1 { margin: 0 0 16px; font-size: 32px; line-height: 1.2; }
 
 h2 { margin: 0 0 12px; font-size: 18px; }
@@ -100,7 +98,7 @@ main { max-width: 1120px; min-height: 70vh; margin: 0 auto; padding: 28px 20px 4
 
 .empty { color: #465a65; }
 
-.gallery { display: flex; flex-wrap: wrap; margin: 0 -12px; }
+.gallery, .photo { display: flex; flex-wrap: wrap; margin: 0 -12px; }
 
 .card { width: 33.333%; padding: 0 12px 24px; }
 
@@ -116,7 +114,7 @@ main { max-width: 1120px; min-height: 70vh; margin: 0 auto; padding: 28px 20px 4
 
 .card-actions { padding: 0 10px 12px; background: #fff; }
 
-.card-actions > * { display: inline-block; margin-right: 14px; }
+.card-actions > *, .share a { display: inline-block; margin-right: 14px; }
 
 .like {
   display: inline-block;
@@ -136,8 +134,6 @@ main { max-width: 1120px; min-height: 70vh; margin: 0 auto; padding: 28px 20px 4
 
 .pager a { margin: 0 8px; }
 
-.photo { display: flex; flex-wrap: wrap; margin: 0 -12px; }
-
 .photo .card { width: 62%; }
 
 .comments { width: 38%; padding: 0 12px; }
@@ -149,8 +145,6 @@ main { max-width: 1120px; min-height: 70vh; margin: 0 auto; padding: 28px 20px 4
 .comment-body { margin: 2px 0 0; white-space: pre-wrap; word-wrap: break-word; }
 
 .comments form { margin-bottom: 28px; }
-
-.share a { display: inline-block; margin-right: 14px; }
 
 label { display: block; margin-bottom: 4px; font-weight: 600; }
 
@@ -193,7 +187,6 @@ input:not([type]), input[type=email], input[type=password], textarea {
 
 #overlay {
   position: absolute;
-  max-width: none;
   transform: translate(-50%, -50%);
   cursor: move;
   touch-action: none;
