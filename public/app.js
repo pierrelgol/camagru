@@ -265,68 +265,51 @@
       return new Blob([bytes], { type: 'image/jpeg' });
     }
 
-    function send(frames) {
+    function finishCapture() {
+      isBusy = false;
+      refresh();
+    }
+
+    function capture(frames, frameCount, width, height) {
+      isBusy = true;
+      refresh();
+
+      try {
+        frames.push(captureFrame(width, height));
+      } catch (error) {
+        // Some images, such as certain SVG files, can be shown but not read back.
+        takeGif.textContent = 'Record GIF';
+        showError('Your browser cannot use that image. Try another one.');
+        finishCapture();
+        return;
+      }
+
+      if (frames.length < frameCount) {
+        setTimeout(function () { capture(frames, frameCount, width, height); }, FRAME_INTERVAL_MS);
+        return;
+      }
+
       var formData = new FormData(form);
 
       frames.forEach(function (frame) {
         formData.append('frame', frame, 'frame.jpg');
       });
 
-      postAndSwap(form.action, formData, form.getAttribute('data-swap')).then(function () {
-        isBusy = false;
-        refresh();
-      });
-    }
-
-    // Some images, such as certain SVG files, can be shown but not read back.
-    function giveUpCapture() {
-      isBusy = false;
       takeGif.textContent = 'Record GIF';
-      showError('Your browser cannot use that image. Try another one.');
-      refresh();
-    }
-
-    function recordFrames(frames, done) {
-      try {
-        frames.push(captureFrame(400, 300));
-      } catch (error) {
-        giveUpCapture();
-        return;
-      }
-
-      if (frames.length === FRAME_COUNT) {
-        done(frames);
-        return;
-      }
-
-      setTimeout(function () { recordFrames(frames, done); }, FRAME_INTERVAL_MS);
+      postAndSwap(form.action, formData, form.getAttribute('data-swap')).then(finishCapture);
     }
 
     form.addEventListener('submit', function (event) {
       event.preventDefault();
 
-      if (takePhoto.disabled) {
-        return;
-      }
-
-      isBusy = true;
-      refresh();
-
-      try {
-        send([captureFrame(800, 600)]);
-      } catch (error) {
-        giveUpCapture();
+      if (!takePhoto.disabled) {
+        capture([], 1, 800, 600);
       }
     });
 
     takeGif.addEventListener('click', function () {
-      isBusy = true;
-      refresh();
       takeGif.textContent = 'Recording…';
-      recordFrames([], function (frames) {
-        takeGif.textContent = 'Record GIF';
-        send(frames);
-      });
+      capture([], FRAME_COUNT, 400, 300);
     });
 
     form.addEventListener('change', function (event) {
