@@ -1,0 +1,9 @@
+<form class="panel" method="post" action="/login">
+<input type="hidden" name="csrf_token" value="{{csrf_token}}">
+<label for="username">Username</label>
+<input id="username" name="username" value="{{username}}" autocomplete="username" maxlength="20" required>
+<label for="password">Password</label>
+<input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+<button class="button" type="submit">Log in</button>
+<p class="help"><a href="/forgot">Forgot your password?</a></p>
+</form>

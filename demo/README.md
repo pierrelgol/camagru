@@ -1,0 +1,1 @@
+These faces belong to nobody. They come from the synthetic [SFHQ dataset](https://github.com/SelfishGene/SFHQ-dataset) (MIT License, David Beniaguev), cropped to 800×600. The usernames come from [DummyJSON](https://dummyjson.com/users).

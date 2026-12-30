@@ -1,0 +1,263 @@
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: #dde6ea;
+  color: #14252e;
+  font: 16px/1.5 "Avenir Next", Avenir, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+}
+
+a { color: #0b5673; }
+
+img { max-width: 100%; }
+
+h1 { margin: 0 0 16px; font-size: 32px; line-height: 1.2; }
+
+h2 { margin: 0 0 12px; font-size: 18px; }
+
+a:focus, button:focus, input:focus, textarea:focus {
+  outline: 3px solid #e08a00;
+  outline-offset: 2px;
+}
+
+.bar { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+/* The booth curtain. */
+.site-header {
+  background: #0c3a4c;
+  background-image: repeating-linear-gradient(90deg, #0c3a4c 0, #11485e 14px, #0a3040 28px);
+  color: #fff;
+}
+
+.site-header .bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+.wordmark {
+  color: #ffd93b;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  text-decoration: none;
+}
+
+nav a, nav .link {
+  display: inline-block;
+  margin-left: 18px;
+  padding: 6px 0;
+  color: #fff;
+}
+
+nav a:first-child { margin-left: 0; }
+
+main { max-width: 1120px; min-height: 70vh; margin: 0 auto; padding: 28px 20px 48px; }
+
+.site-footer { padding: 20px 0; background: #14252e; color: #c9d7de; font-size: 14px; }
+
+.button {
+  display: inline-block;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 4px;
+  background: #ffd93b;
+  color: #14252e;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover { background: #ffcb00; }
+
+.button-plain { background: #fff; }
+
+.button:disabled { background: #b9c6cd; color: #51646e; cursor: not-allowed; }
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #0b5673;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.danger { color: #a3231a; }
+
+#flash { position: sticky; top: 0; z-index: 1; }
+
+.flash { margin: 0 0 20px; padding: 12px 16px; border-left: 6px solid #1c7a4b; background: #fff; }
+
+.flash-error { border-color: #a3231a; }
+
+.empty { color: #465a65; }
+
+.gallery { display: flex; flex-wrap: wrap; margin: 0 -12px; }
+
+.card { width: 33.333%; padding: 0 12px 24px; }
+
+.card > a { display: block; padding: 10px 10px 0; background: #fff; }
+
+.card img, .strip img { display: block; width: 100%; height: auto; }
+
+.caption { margin: 0; }
+
+.card .caption { padding: 10px 10px 4px; background: #fff; }
+
+.caption time { color: #51646e; font-size: 14px; }
+
+.card-actions { padding: 0 10px 12px; background: #fff; }
+
+.card-actions > * { display: inline-block; margin-right: 14px; }
+
+.like {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 1px solid #9fb1ba;
+  border-radius: 16px;
+  background: #fff;
+  color: #14252e;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.like[aria-pressed=true] { border-color: #c22a4b; background: #c22a4b; color: #fff; }
+
+.pager { text-align: center; }
+
+.pager a { margin: 0 8px; }
+
+.photo { display: flex; flex-wrap: wrap; margin: 0 -12px; }
+
+.photo .card { width: 62%; }
+
+.comments { width: 38%; padding: 0 12px; }
+
+.comments ol { margin: 0 0 20px; padding: 0; list-style: none; }
+
+.comments li { padding: 10px 0; border-bottom: 1px solid #b4c3ca; }
+
+.comment-body { margin: 2px 0 0; white-space: pre-wrap; word-wrap: break-word; }
+
+.comments form { margin-bottom: 28px; }
+
+.share a { display: inline-block; margin-right: 14px; }
+
+label { display: block; margin-bottom: 4px; font-weight: 600; }
+
+input:not([type]), input[type=email], input[type=password], textarea {
+  display: block;
+  width: 100%;
+  margin-bottom: 16px;
+  padding: 10px;
+  border: 1px solid #7d929d;
+  border-radius: 4px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.panel { max-width: 440px; margin-bottom: 24px; padding: 24px; background: #fff; }
+
+.help { margin: 0 0 16px; color: #465a65; font-size: 14px; }
+
+.button + .help { margin: 16px 0 0; }
+
+.check { margin-bottom: 16px; font-weight: 400; }
+
+.studio { display: flex; align-items: flex-start; }
+
+.booth { flex: 1; min-width: 0; margin-right: 28px; }
+
+/* 4:3, the shape of the final photo. */
+.stage {
+  position: relative;
+  overflow: hidden;
+  padding-top: 75%;
+  background: #14252e;
+  color: #fff;
+}
+
+.stage video, #still { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+
+.stage-message { position: absolute; top: 44%; left: 0; right: 0; margin: 0; padding: 0 20px; text-align: center; }
+
+#overlay {
+  position: absolute;
+  max-width: none;
+  transform: translate(-50%, -50%);
+  cursor: move;
+  touch-action: none;
+}
+
+fieldset { min-width: 0; margin: 20px 0 0; padding: 0; border: 0; }
+
+legend { padding: 0; font-weight: 700; }
+
+.sticker { position: relative; display: inline-block; margin: 8px 8px 0 0; cursor: pointer; }
+
+.sticker input { position: absolute; opacity: 0; }
+
+.sticker img {
+  display: block;
+  width: 76px;
+  height: 76px;
+  padding: 6px;
+  border: 3px solid transparent;
+  background: #fff;
+  object-fit: contain;
+}
+
+.sticker input:checked + img { border-color: #e08a00; }
+
+.sticker input:focus + img { outline: 3px solid #0b5673; }
+
+.placement label { display: inline-block; width: 29%; margin: 6px 3% 0 0; font-weight: 400; }
+
+.placement input { display: block; width: 100%; }
+
+.shoot { margin-top: 20px; }
+
+.shoot > * { margin: 0 12px 12px 0; }
+
+.file { display: inline-block; font-weight: 400; }
+
+.file input { max-width: 240px; font: inherit; font-size: 14px; }
+
+/* The strip of prints a photo booth hands you. */
+.strip { width: 220px; padding: 16px 16px 4px; background: #14252e; color: #fff; }
+
+.strip .empty { color: #c9d7de; }
+
+.strip ul { max-height: 900px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+
+.strip li { margin-bottom: 14px; }
+
+.strip li img { border: 4px solid #fff; }
+
+.strip .link { color: #fff; font-size: 14px; }
+
+@media (max-width: 860px) {
+  .card { width: 50%; }
+  .photo .card, .comments { width: 100%; }
+  .studio { display: block; }
+  .booth { margin: 0 0 28px; }
+  .strip { width: auto; }
+  .strip ul { white-space: nowrap; overflow-x: auto; }
+  .strip li { display: inline-block; width: 150px; margin-right: 12px; }
+}
+
+@media (max-width: 540px) {
+  .card { width: 100%; }
+  nav a, nav .link { margin: 0 14px 0 0; }
+  .placement label { display: block; width: 100%; }
+}

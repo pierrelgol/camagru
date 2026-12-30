@@ -1,0 +1,8 @@
+<form class="panel" method="post" action="/reset">
+<input type="hidden" name="csrf_token" value="{{csrf_token}}">
+<input type="hidden" name="token" value="{{token}}">
+<label for="password">New password</label>
+<input id="password" name="password" type="password" autocomplete="new-password" aria-describedby="password-help" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{8,128}" maxlength="128" title="8 to 128 characters with a lowercase letter, an uppercase letter and a digit" required>
+<p class="help" id="password-help">At least 8 characters, with a lowercase letter, an uppercase letter and a digit.</p>
+<button class="button" type="submit">Change password</button>
+</form>

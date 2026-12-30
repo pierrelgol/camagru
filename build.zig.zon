@@ -1,0 +1,25 @@
+.{
+    .name = .camagru,
+    .version = "1.0.0",
+    .fingerprint = 0x765c35016029ad22, // Changing this has security and trust implications.
+    .minimum_zig_version = "0.17.1",
+    .dependencies = .{
+        .fridge = .{
+            .url = "git+https://github.com/cztomsik/fridge#c114e0d9694dd25c037acff37ee97b45736486c9",
+            .hash = "fridge-0.9.5-3GyIiljZAQCPoV2CbTdOCHIv4lgnM2YRfha_kXDTN6SE",
+        },
+        .tokamak = .{
+            .url = "git+https://github.com/cztomsik/tokamak#dc869a5640a7ca3c29175adec5089e77f19370cb",
+            .hash = "tokamak-2.0.0-FbnSeQqkBQCys2IdT9NuCsHN4VQ11S9XhD7q8zoEh7NE",
+        },
+    },
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+        "public",
+        "demo",
+        "LICENSE",
+        "README.md",
+    },
+}

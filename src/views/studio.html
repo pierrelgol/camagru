@@ -1,0 +1,43 @@
+<div class="studio">
+<form class="booth" id="studio-form" method="post" action="/studio" enctype="multipart/form-data" data-swap="#strip #flash">
+<input type="hidden" name="csrf_token" value="{{csrf_token}}">
+<div class="stage" id="stage">
+<video id="webcam" autoplay muted playsinline></video>
+<img id="still" src="/public/icon.png" alt="The image you chose" hidden>
+<p class="stage-message" id="stage-message">Allow the camera, or choose an image below.</p>
+<img id="overlay" src="/public/stickers/cat.png" alt="" draggable="false" hidden>
+</div>
+<fieldset class="stickers">
+<legend>1. Pick a sticker</legend>
+{{#stickers}}
+<label class="sticker"><input type="radio" name="sticker" value="{{name}}" data-scale="{{default_scale}}"><img src="/public/stickers/{{name}}.png" alt="{{label}}" title="{{label}}"></label>
+{{/stickers}}
+</fieldset>
+<fieldset class="placement">
+<legend>2. Drag it into place</legend>
+<label>Left to right <input type="range" id="x" name="x" min="0" max="100" value="50"></label>
+<label>Top to bottom <input type="range" id="y" name="y" min="0" max="100" value="50"></label>
+<label>Size <input type="range" id="scale" name="scale" min="10" max="100" value="50"></label>
+</fieldset>
+<div class="shoot">
+<button class="button" type="submit" id="take-photo" disabled>Take photo</button>
+<button class="button button-plain" type="button" id="take-gif" disabled>Record GIF</button>
+<label class="file">No webcam? Choose an image <input type="file" id="upload" accept="image/*"></label>
+<button class="link" type="button" id="use-webcam" hidden>Back to the webcam</button>
+</div>
+</form>
+<aside class="strip" id="strip" aria-label="Your photos">
+<h2>Your photos</h2>
+{{^photos}}
+<p class="empty">Your shots will drop here.</p>
+{{/photos}}
+<ul>
+{{#photos}}
+<li>
+<a href="/photo/{{id}}"><img src="/photo/{{id}}/image" width="800" height="600" alt="Your photo of {{created_at}}"></a>
+<button class="link" type="submit" form="actions" formaction="/photo/{{id}}/delete" data-swap="#strip #flash" data-confirm="Delete this photo for good?">Delete</button>
+</li>
+{{/photos}}
+</ul>
+</aside>
+</div>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}} · Camagru</title>
+<link rel="stylesheet" href="/public/style.css">
+<link rel="icon" type="image/png" href="/public/icon.png">
+{{#page}}
+{{#share_url}}
+<meta property="og:title" content="A photo on Camagru">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{share_url}}">
+<meta property="og:image" content="{{share_url}}/image">
+<meta name="twitter:card" content="summary_large_image">
+{{/share_url}}
+{{/page}}
+</head>
+<body>
+<header class="site-header">
+<div class="bar">
+<a class="wordmark" href="/">Camagru</a>
+<nav aria-label="Main">
+<a href="/">Gallery</a>
+{{#username}}
+<a href="/studio">Studio</a>
+<a href="/account">{{username}}</a>
+<button class="link" type="submit" form="actions" formaction="/logout">Log out</button>
+{{/username}}
+{{^username}}
+<a href="/login">Log in</a>
+<a href="/register">Sign up</a>
+{{/username}}
+</nav>
+</div>
+</header>
+<main>
+<h1>{{title}}</h1>
+<div id="flash" aria-live="polite">
+{{#error_message}}
+<p class="flash flash-error">{{error_message}}</p>
+{{/error_message}}
+{{#notice_message}}
+<p class="flash">{{notice_message}}</p>
+{{/notice_message}}
+</div>
+{{#page}}

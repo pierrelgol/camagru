@@ -1,0 +1,29 @@
+<section class="comments" id="comments">
+<h2>Comments</h2>
+{{^comments}}
+<p class="empty">No comments yet.</p>
+{{/comments}}
+<ol>
+{{#comments}}
+<li><p class="caption"><strong>{{username}}</strong> <time datetime="{{created_at}}Z">{{created_at}} UTC</time></p><p class="comment-body">{{body}}</p></li>
+{{/comments}}
+</ol>
+{{#is_logged_in}}
+<form method="post" action="/photo/{{id}}/comments" data-swap="#comments #comment-count-{{id}} #flash">
+<input type="hidden" name="csrf_token" value="{{csrf_token}}">
+<label for="body">Your comment</label>
+<textarea id="body" name="body" rows="3" maxlength="500" required>{{comment_draft}}</textarea>
+<button class="button" type="submit">Post comment</button>
+</form>
+{{/is_logged_in}}
+{{^is_logged_in}}
+<p><a href="/login">Log in</a> to like or comment.</p>
+{{/is_logged_in}}
+<h2>Share</h2>
+<p class="share">
+<a href="https://twitter.com/intent/tweet?url={{encoded_share_url}}" target="_blank" rel="noopener">X</a>
+<a href="https://www.facebook.com/sharer/sharer.php?u={{encoded_share_url}}" target="_blank" rel="noopener">Facebook</a>
+<a href="https://www.pinterest.com/pin/create/button/?url={{encoded_share_url}}&amp;media={{encoded_share_url}}%2Fimage" target="_blank" rel="noopener">Pinterest</a>
+<a href="https://wa.me/?text={{encoded_share_url}}" target="_blank" rel="noopener">WhatsApp</a>
+</p>
+</section>

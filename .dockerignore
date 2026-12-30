@@ -1,0 +1,6 @@
+.git
+.env
+.zig-cache
+zig-out
+zig-pkg
+*.db*

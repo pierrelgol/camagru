@@ -1,0 +1,18 @@
+<article class="card">
+<a href="/photo/{{id}}"><img src="/photo/{{id}}/image" width="800" height="600" alt="Photo by {{username}}"></a>
+<p class="caption"><strong>{{username}}</strong> <time datetime="{{created_at}}Z">{{created_at}} UTC</time></p>
+<div class="card-actions">
+<span id="like-{{id}}">
+{{#is_logged_in}}
+<button class="like" type="submit" form="actions" formaction="/photo/{{id}}/like" data-swap="#like-{{id}}" aria-pressed="{{is_liked}}" aria-label="Like, {{like_count}} so far">&#9829; {{like_count}}</button>
+{{/is_logged_in}}
+{{^is_logged_in}}
+<a class="like" href="/login?notice=login_required" aria-label="Log in to like, {{like_count}} so far">&#9829; {{like_count}}</a>
+{{/is_logged_in}}
+</span>
+<a id="comment-count-{{id}}" href="/photo/{{id}}#comments">Comments ({{comment_count}})</a>
+{{#is_mine}}
+<button class="link danger" type="submit" form="actions" formaction="/photo/{{id}}/delete" data-confirm="Delete this photo for good?">Delete</button>
+{{/is_mine}}
+</div>
+</article>

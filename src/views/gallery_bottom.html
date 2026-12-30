@@ -1,0 +1,10 @@
+{{/cards}}
+</div>
+<p class="pager" id="pager">
+{{#is_past_first_page}}
+<a href="/">Newest photos</a>
+{{/is_past_first_page}}
+{{#oldest_id}}
+<a class="button" id="older" href="/?before={{oldest_id}}">Older photos</a>
+{{/oldest_id}}
+</p>

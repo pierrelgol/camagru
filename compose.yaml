@@ -1,0 +1,32 @@
+services:
+  camagru:
+    build: .
+    init: true
+    restart: unless-stopped
+    depends_on: [mail]
+    ports: ["${APP_PORT:-8080}:8080"]
+    environment:
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      LISTEN_HOST: 0.0.0.0
+      DATABASE_PATH: /data/camagru.db
+      SMTP_HOST: mail
+      DEMO_MEMBERS: ${DEMO_MEMBERS:-on}
+      MAIL_FROM: ${MAIL_FROM:-camagru@localhost.localdomain}
+    volumes: ["data:/data"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # Catches every email at http://localhost:8025, and relays them when .env has a real SMTP account.
+  mail:
+    image: axllent/mailpit:v1.35
+    restart: unless-stopped
+    ports: ["127.0.0.1:8025:8025"]
+    environment:
+      MP_QUIET: "true"
+    env_file:
+      - path: .env
+        required: false
+
+volumes:
+  data:
