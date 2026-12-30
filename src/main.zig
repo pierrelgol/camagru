@@ -81,11 +81,7 @@ pub fn main(init: std.process.Init) !void {
     var pool: Pool = try .init(init.io, init.gpa, .{ .max_count = 8 }, .{ .filename = config.database_path });
 
     // No pool.deinit(): it crashes on a connection that failed to open, and the pool lives as long as the process.
-    try createSchema(init.gpa, &pool);
-
-    if (config.has_demo_members) {
-        try addDemoMembers(init, &pool);
-    }
+    try prepareDatabase(init, &config, &pool);
 
     var injector: tk.Injector = .init(&.{ .ref(&config), .ref(&mailer), .ref(&pool) }, null);
 
@@ -108,21 +104,15 @@ pub fn main(init: std.process.Init) !void {
     try server.start();
 }
 
-fn createSchema(gpa: std.mem.Allocator, pool: *Pool) !void {
-    var database = try pool.getSession(gpa);
-    defer database.deinit();
-
-    try database.conn.execAll(@embedFile("schema.sql"));
-}
-
-fn addDemoMembers(init: std.process.Init, pool: *Pool) !void {
+fn prepareDatabase(init: std.process.Init, config: *const Config, pool: *Pool) !void {
     var database = try pool.getSession(init.gpa);
     defer database.deinit();
 
-    var arena_state: std.heap.ArenaAllocator = .init(init.gpa);
-    defer arena_state.deinit();
+    try database.conn.execAll(@embedFile("schema.sql"));
 
-    try demo.fillEmptyGallery(init.io, arena_state.allocator(), &database);
+    if (config.has_demo_members) {
+        try demo.fillEmptyGallery(init.io, database.arena, &database);
+    }
 }
 
 test {
