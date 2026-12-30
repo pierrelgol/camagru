@@ -51,29 +51,22 @@ fn deliver(self: *const Self, mail: Mail) anyerror!void {
     const writer = &stream_writer.interface;
 
     try expectReply(reader, '2');
-
-    try writer.writeAll("EHLO camagru\r\n");
-    try writer.flush();
-    try expectReply(reader, '2');
-
-    try writer.print("MAIL FROM:<{s}>\r\n", .{self.config.mail_from});
-    try writer.flush();
-    try expectReply(reader, '2');
-
-    try writer.print("RCPT TO:<{s}>\r\n", .{mail.recipient});
-    try writer.flush();
-    try expectReply(reader, '2');
-
-    try writer.writeAll("DATA\r\n");
-    try writer.flush();
-    try expectReply(reader, '3');
+    try command(reader, writer, '2', "EHLO camagru\r\n", .{});
+    try command(reader, writer, '2', "MAIL FROM:<{s}>\r\n", .{self.config.mail_from});
+    try command(reader, writer, '2', "RCPT TO:<{s}>\r\n", .{mail.recipient});
+    try command(reader, writer, '3', "DATA\r\n", .{});
 
     try self.writeMessage(writer, mail);
-    try writer.flush();
-    try expectReply(reader, '2');
+    try command(reader, writer, '2', ".\r\n", .{});
 
     try writer.writeAll("QUIT\r\n");
     try writer.flush();
+}
+
+fn command(reader: *std.Io.Reader, writer: *std.Io.Writer, expected_class: u8, comptime format: []const u8, arguments: anytype) !void {
+    try writer.print(format, arguments);
+    try writer.flush();
+    try expectReply(reader, expected_class);
 }
 
 fn writeMessage(self: *const Self, writer: *std.Io.Writer, mail: Mail) !void {
@@ -96,7 +89,7 @@ fn writeMessage(self: *const Self, writer: *std.Io.Writer, mail: Mail) !void {
     });
     try writer.print("Message-ID: <{s}@camagru>\r\n", .{&message_id});
     try writer.writeAll("MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n");
-    try writer.print("Hello {s},\r\n\r\n{s}\r\n\r\n{s}{s}\r\n\r\nCamagru\r\n.\r\n", .{
+    try writer.print("Hello {s},\r\n\r\n{s}\r\n\r\n{s}{s}\r\n\r\nCamagru\r\n", .{
         mail.greeting_name,
         mail.text,
         self.config.site_url,
