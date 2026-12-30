@@ -1,94 +1,47 @@
 const std = @import("std");
 
 const header_size = 13;
+const descriptor_size = 10;
 const trailer = 0x3b;
 const image_separator = 0x2c;
-const extension_introducer = 0x21;
-
-const Still = struct {
-    screen_size: []const u8,
-    palette_size_bits: u8,
-    palette: []const u8,
-    descriptor: []const u8,
-    pixels: []const u8,
-};
 
 /// Joins single-image GIFs, as written by libgd, into one looping animation.
 pub fn animate(arena: std.mem.Allocator, stills: []const []const u8, delay_centiseconds: u16) ![]const u8 {
-    std.debug.assert(stills.len > 0);
+    std.debug.assert(stills.len > 0 and stills[0].len > header_size);
 
     var writer_state: std.Io.Writer.Allocating = .init(arena);
     const writer = &writer_state.writer;
-    const first = try parseStill(stills[0]);
 
     try writer.writeAll("GIF89a");
-    try writer.writeAll(first.screen_size);
+    try writer.writeAll(stills[0][6..10]);
     try writer.writeAll(&.{ 0, 0, 0 });
     try writer.writeAll("\x21\xff\x0bNETSCAPE2.0\x03\x01\x00\x00\x00");
 
-    for (stills) |encoded_still| {
-        const still = try parseStill(encoded_still);
+    for (stills) |still| {
+        const palette_size_bits = still[10] & 0x07;
+        const palette_end = header_size + (@as(usize, 3) << @intCast(palette_size_bits + 1));
+        const pixels_start = palette_end + descriptor_size;
 
-        try writer.writeAll(&.{ extension_introducer, 0xf9, 4, 4 });
+        // libgd writes one image without extensions, so its data runs from the palette to the trailer.
+        if (still.len <= pixels_start or still[palette_end] != image_separator or still[still.len - 1] != trailer) {
+            return error.InvalidGif;
+        }
+
+        try writer.writeAll("\x21\xf9\x04\x04");
         try writer.writeInt(u16, delay_centiseconds, .little);
         try writer.writeAll(&.{ 0, 0 });
 
         const has_local_palette = 0x80;
 
-        try writer.writeAll(still.descriptor[0..9]);
-        try writer.writeByte(has_local_palette | still.palette_size_bits);
-        try writer.writeAll(still.palette);
-        try writer.writeAll(still.pixels);
+        try writer.writeAll(still[palette_end .. pixels_start - 1]);
+        try writer.writeByte(has_local_palette | palette_size_bits);
+        try writer.writeAll(still[header_size..palette_end]);
+        try writer.writeAll(still[pixels_start .. still.len - 1]);
     }
 
     try writer.writeByte(trailer);
 
     return writer_state.written();
-}
-
-fn parseStill(encoded: []const u8) !Still {
-    if (encoded.len < header_size or !std.mem.startsWith(u8, encoded, "GIF8")) {
-        return error.InvalidGif;
-    }
-
-    const palette_size_bits = encoded[10] & 0x07;
-    const palette_end = header_size + (@as(usize, 3) << @intCast(palette_size_bits + 1));
-    var position = palette_end;
-
-    while (position + 2 < encoded.len and encoded[position] == extension_introducer) {
-        position = try skipSubBlocks(encoded, position + 2);
-    }
-
-    const pixels_start = position + 10;
-
-    if (pixels_start >= encoded.len or encoded[position] != image_separator) {
-        return error.InvalidGif;
-    }
-
-    const pixels_end = try skipSubBlocks(encoded, pixels_start + 1);
-
-    return .{
-        .screen_size = encoded[6..10],
-        .palette_size_bits = palette_size_bits,
-        .palette = encoded[header_size..palette_end],
-        .descriptor = encoded[position..pixels_start],
-        .pixels = encoded[pixels_start..pixels_end],
-    };
-}
-
-fn skipSubBlocks(encoded: []const u8, start: usize) !usize {
-    var position = start;
-
-    while (position < encoded.len) {
-        const block_size = encoded[position];
-        position += @as(usize, block_size) + 1;
-
-        if (block_size == 0) {
-            return position;
-        }
-    }
-
-    return error.InvalidGif;
 }
 
 test "animate keeps every still and rejects truncated ones" {
