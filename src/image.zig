@@ -44,16 +44,6 @@ extern fn gdImageJpegPtr(canvas: *Canvas, size: *c_int, quality: c_int) ?[*]u8;
 extern fn gdImageGifPtr(canvas: *Canvas, size: *c_int) ?[*]u8;
 extern fn gdImageDestroy(canvas: *Canvas) void;
 extern fn gdFree(pointer: *anyopaque) void;
-extern fn gdSetErrorMethod(method: *const fn () callconv(.c) void) void;
-
-/// libgd prints a warning on stderr for every corrupt upload, and those are already reported to the user.
-pub fn silenceLibraryWarnings() void {
-    const Silence = struct {
-        fn ignore() callconv(.c) void {}
-    };
-
-    gdSetErrorMethod(Silence.ignore);
-}
 
 /// One frame gives a JPEG, several give an animated GIF.
 pub fn compose(io: std.Io, arena: std.mem.Allocator, frames: []const []const u8, sticker_png: []const u8, placement: Placement) !Picture {
@@ -98,7 +88,7 @@ fn superpose(io: std.Io, frame: []const u8, sticker_png: []const u8, placement: 
     try picture_mutex.lock(io);
     defer picture_mutex.unlock(io);
 
-    // libpng and libjpeg print warnings straight to stderr, even about pictures they can read.
+    // libgd, libpng and libjpeg print warnings straight to stderr, even about pictures they can read.
     const console = std.c.dup(std.posix.STDERR_FILENO);
 
     if (console < 0) {

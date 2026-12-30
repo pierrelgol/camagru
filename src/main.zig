@@ -9,7 +9,6 @@ const account = @import("controllers/account.zig");
 const auth = @import("controllers/auth.zig");
 const demo = @import("demo.zig");
 const gallery = @import("controllers/gallery.zig");
-const image = @import("image.zig");
 const studio = @import("controllers/studio.zig");
 
 const Pool = fr.Pool(fr.SQLite3);
@@ -73,8 +72,6 @@ fn securityHeaders(children: []const tk.Route) tk.Route {
 }
 
 pub fn main(init: std.process.Init) !void {
-    image.silenceLibraryWarnings();
-
     const config: Config = try .fromEnvironment(init.arena.allocator(), init.environ_map);
     const mailer: Mailer = .{ .io = init.io, .config = &config };
 
