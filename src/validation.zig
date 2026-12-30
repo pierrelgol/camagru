@@ -3,22 +3,16 @@ const std = @import("std");
 pub const max_password_length = 128;
 pub const max_comment_length = 500;
 
-const email_local_symbols = "!#$%&'*+-/=?^_`{|}~.";
+const alphanumeric = std.ascii.letters ++ "0123456789";
 
 pub fn usernameProblem(username: []const u8) ?[]const u8 {
-    const problem = "Usernames have 3 to 20 letters, digits or underscores.";
+    const is_length_valid = username.len >= 3 and username.len <= 20;
 
-    if (username.len < 3 or username.len > 20) {
-        return problem;
+    if (is_length_valid and std.mem.findNone(u8, username, alphanumeric ++ "_") == null) {
+        return null;
     }
 
-    for (username) |character| {
-        if (!std.ascii.isAlphanumeric(character) and character != '_') {
-            return problem;
-        }
-    }
-
-    return null;
+    return "Usernames have 3 to 20 letters, digits or underscores.";
 }
 
 pub fn emailProblem(email: []const u8) ?[]const u8 {
@@ -30,7 +24,7 @@ pub fn emailProblem(email: []const u8) ?[]const u8 {
 }
 
 fn isEmail(email: []const u8) bool {
-    const at_index = std.mem.indexOfScalar(u8, email, '@') orelse return false;
+    const at_index = std.mem.findScalar(u8, email, '@') orelse return false;
     const local_part = email[0..at_index];
     const domain = email[at_index + 1 ..];
 
@@ -38,52 +32,21 @@ fn isEmail(email: []const u8) bool {
         return false;
     }
 
-    for (local_part) |character| {
-        if (!std.ascii.isAlphanumeric(character) and std.mem.indexOfScalar(u8, email_local_symbols, character) == null) {
-            return false;
-        }
-    }
-
-    var label_count: usize = 0;
-    var labels = std.mem.splitScalar(u8, domain, '.');
-
-    while (labels.next()) |label| {
-        if (!isDomainLabel(label)) {
-            return false;
-        }
-
-        label_count += 1;
-    }
-
-    return label_count >= 2;
-}
-
-fn isDomainLabel(label: []const u8) bool {
-    if (label.len == 0 or label.len > 63 or label[0] == '-' or label[label.len - 1] == '-') {
+    if (std.mem.findNone(u8, local_part, alphanumeric ++ "!#$%&'*+-/=?^_`{|}~.") != null) {
         return false;
     }
 
-    for (label) |character| {
-        if (!std.ascii.isAlphanumeric(character) and character != '-') {
-            return false;
-        }
-    }
+    std.Io.net.HostName.validate(domain) catch return false;
 
-    return true;
+    // A host name may lack a dot, or end with one.
+    return std.mem.findScalar(u8, domain, '.') != null and domain[domain.len - 1] != '.';
 }
 
 pub fn passwordProblem(password: []const u8) ?[]const u8 {
-    var has_lowercase = false;
-    var has_uppercase = false;
-    var has_digit = false;
-
-    for (password) |character| {
-        has_lowercase = has_lowercase or std.ascii.isLower(character);
-        has_uppercase = has_uppercase or std.ascii.isUpper(character);
-        has_digit = has_digit or std.ascii.isDigit(character);
-    }
-
     const is_length_valid = password.len >= 8 and password.len <= max_password_length;
+    const has_lowercase = std.mem.findAny(u8, password, std.ascii.lowercase) != null;
+    const has_uppercase = std.mem.findAny(u8, password, std.ascii.uppercase) != null;
+    const has_digit = std.mem.findAny(u8, password, "0123456789") != null;
 
     if (is_length_valid and has_lowercase and has_uppercase and has_digit) {
         return null;
