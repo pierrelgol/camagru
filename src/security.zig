@@ -47,12 +47,7 @@ pub fn isAttemptAllowed(database: *fr.Session, comptime action: []const u8, acco
     try database.exec("DELETE FROM attempts WHERE attempted_at <= unixepoch() - ?", .{attempt_window_seconds});
     try database.exec("INSERT INTO attempts (subject) VALUES (? || lower(?))", .{ action ++ ":", account });
 
-    const attempt_count = try database.raw(
-        "SELECT COUNT(*) FROM attempts WHERE subject = ? || lower(?)",
-        .{ action ++ ":", account },
-    ).get(u32) orelse unreachable;
-
-    return attempt_count <= limit;
+    return try database.table("attempts").where("subject = ? || lower(?)", .{ action ++ ":", account }).count("*") <= limit;
 }
 
 pub fn forgetAttempts(database: *fr.Session, comptime action: []const u8, account: []const u8) !void {

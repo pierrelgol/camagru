@@ -30,9 +30,7 @@ const members: []const Member = &.{
 
 /// Fills an empty gallery with made-up members. Nobody can log in as them: their password is random.
 pub fn fillEmptyGallery(io: std.Io, arena: std.mem.Allocator, database: *fr.Session) !void {
-    const photo_count = try database.raw("SELECT COUNT(*) FROM photos", .{}).get(u32) orelse unreachable;
-
-    if (photo_count > 0) {
+    if (try database.table("photos").exists()) {
         return;
     }
 
