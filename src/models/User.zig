@@ -51,15 +51,18 @@ pub fn setNotifyComments(database: *fr.Session, id: u32, notify_comments: bool) 
     try database.update(Self, id, .{ .notify_comments = notify_comments });
 }
 
+/// Returns false when someone else took the same username first.
+pub fn rename(database: *fr.Session, id: u32, username: []const u8) !bool {
+    try database.exec("UPDATE OR IGNORE users SET username = ? WHERE id = ?", .{ username, id });
+
+    return try database.conn.rowsAffected() == 1;
+}
+
 /// Returns false when someone else confirmed the same address first.
 pub fn confirmEmail(database: *fr.Session, id: u32, email: []const u8) !bool {
-    if (try isTakenByAnother(database, id, "", email)) {
-        return false;
-    }
+    try database.exec("UPDATE OR IGNORE users SET email = ?, is_confirmed = 1 WHERE id = ?", .{ email, id });
 
-    try database.update(Self, id, .{ .email = email, .is_confirmed = true });
-
-    return true;
+    return try database.conn.rowsAffected() == 1;
 }
 
 pub fn createSession(database: *fr.Session, id: u32, token_hash: []const u8, lifetime_seconds: u32) !void {

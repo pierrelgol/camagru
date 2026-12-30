@@ -36,6 +36,10 @@ fn isEmail(email: []const u8) bool {
         return false;
     }
 
+    if (local_part[0] == '.' or local_part[local_part.len - 1] == '.' or std.mem.find(u8, local_part, "..") != null) {
+        return false;
+    }
+
     std.Io.net.HostName.validate(domain) catch return false;
 
     // A host name may lack a dot, or end with one.
@@ -69,6 +73,10 @@ test emailProblem {
     try std.testing.expect(emailProblem("cat@example..org") != null);
     try std.testing.expect(emailProblem("cat@example.org\r\nBcc: x@example.org") != null);
     try std.testing.expect(emailProblem("a b@example.org") != null);
+    try std.testing.expect(emailProblem("space.cat@example.org") == null);
+    try std.testing.expect(emailProblem("space..cat@example.org") != null);
+    try std.testing.expect(emailProblem(".cat@example.org") != null);
+    try std.testing.expect(emailProblem("cat.@example.org") != null);
 }
 
 test passwordProblem {

@@ -11,6 +11,7 @@ const no_viewer = 0;
 
 const select_cards =
     \\SELECT photos.id, username, strftime('%Y-%m-%d %H:%M', photos.created_at, 'unixepoch') AS created_at,
+    \\    photos.created_at AS version,
     \\    (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id) AS like_count,
     \\    (SELECT COUNT(*) FROM comments WHERE photo_id = photos.id) AS comment_count,
     \\    EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND user_id = ?1) AS is_liked,
@@ -23,6 +24,8 @@ const select_cards =
 id: u32,
 username: []const u8,
 created_at: []const u8,
+/// Part of the image address: ids start over with a new database, but browsers keep the old images.
+version: u32,
 like_count: u32,
 comment_count: u32,
 is_liked: bool,

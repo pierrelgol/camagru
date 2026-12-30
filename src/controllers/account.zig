@@ -12,6 +12,8 @@ const view = @import("../view.zig");
 
 const log = std.log.scoped(.camagru);
 
+const taken_message = "That username or email address is already in use.";
+
 pub fn showAccount(visit: *Visit) !void {
     const user = try visit.requireUser();
 
@@ -51,14 +53,14 @@ pub fn updateProfile(database: *fr.Session, visit: *Visit, mailer: *const Mailer
     }
 
     if (try User.isTakenByAnother(database, user.id, username, email)) {
-        return visit.refuse("That username or email address is already in use.", showAccount);
+        return visit.refuse(taken_message, showAccount);
     }
 
     if (new_password.len > 0) {
         try MailToken.deleteAll(database, user.id);
     }
 
-    const is_email_changed = !std.ascii.eqlIgnoreCase(email, user.email);
+    const is_email_changed = !std.mem.eql(u8, email, user.email);
 
     if (is_email_changed) {
         auth.sendConfirmation(database, visit, mailer, user.id, username, email) catch |err| {
@@ -68,7 +70,9 @@ pub fn updateProfile(database: *fr.Session, visit: *Visit, mailer: *const Mailer
         };
     }
 
-    try database.update(User, user.id, .{ .username = username });
+    if (!try User.rename(database, user.id, username)) {
+        return visit.refuse(taken_message, showAccount);
+    }
 
     if (new_password.len > 0) {
         const password_hash = try security.hashPassword(visit.arena, visit.io, new_password);

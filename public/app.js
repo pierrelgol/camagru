@@ -182,6 +182,7 @@
     var isStillReady = false;
     var isBusy = false;
     var isDragging = false;
+    var grip = { x: 0, y: 0 };
 
     function refresh() {
       var sticker = form.querySelector('input[name=sticker]:checked');
@@ -205,11 +206,28 @@
       }
     }
 
-    function dragTo(point) {
+    function percentagesAt(point) {
       var box = stage.getBoundingClientRect();
 
-      form.elements.x.value = (point.clientX - box.left) / box.width * 100;
-      form.elements.y.value = (point.clientY - box.top) / box.height * 100;
+      return {
+        x: (point.clientX - box.left) / box.width * 100,
+        y: (point.clientY - box.top) / box.height * 100
+      };
+    }
+
+    // Keeps the sticker under the spot where it was grabbed, instead of centring it on the pointer.
+    function grab(point) {
+      var start = percentagesAt(point);
+
+      grip.x = form.elements.x.value - start.x;
+      grip.y = form.elements.y.value - start.y;
+    }
+
+    function dragTo(point) {
+      var target = percentagesAt(point);
+
+      form.elements.x.value = target.x + grip.x;
+      form.elements.y.value = target.y + grip.y;
       refresh();
     }
 
@@ -350,6 +368,7 @@
 
     overlay.addEventListener('mousedown', function (event) {
       event.preventDefault();
+      grab(event);
       isDragging = true;
     });
     document.addEventListener('mouseup', function () {
@@ -359,6 +378,9 @@
       if (isDragging) {
         dragTo(event);
       }
+    });
+    overlay.addEventListener('touchstart', function (event) {
+      grab(event.touches[0]);
     });
     overlay.addEventListener('touchmove', function (event) {
       event.preventDefault();

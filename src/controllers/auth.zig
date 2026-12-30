@@ -5,6 +5,7 @@ const MailToken = @import("../models/MailToken.zig");
 const Mailer = @import("../Mailer.zig");
 const User = @import("../models/User.zig");
 const Visit = @import("../Visit.zig");
+const account = @import("account.zig");
 const security = @import("../security.zig");
 const validation = @import("../validation.zig");
 const view = @import("../view.zig");
@@ -64,18 +65,31 @@ pub fn sendConfirmation(database: *fr.Session, visit: *Visit, mailer: *const Mai
 
 pub fn confirm(database: *fr.Session, visit: *Visit) !void {
     const mail_token = try MailToken.consume(database, .confirm_email, try queryToken(visit)) orelse {
-        return visit.refuse(expired_link_message, showLogin);
+        return visit.refuse(expired_link_message, showAccountOrLogin);
     };
 
     if (!try User.confirmEmail(database, mail_token.user_id, mail_token.email)) {
-        return visit.refuse("That email address is already in use.", showLogin);
+        return visit.refuse("That email address is already in use.", showAccountOrLogin);
     }
 
-    if (visit.maybe_user != null) {
-        return visit.redirect("/account", "confirmed");
+    // A reset link sent to the previous address must not give the account back to whoever reads that mailbox.
+    try MailToken.deleteAll(database, mail_token.user_id);
+
+    if (visit.maybe_user) |user| {
+        if (user.id == mail_token.user_id) {
+            return visit.redirect("/account", "confirmed");
+        }
     }
 
     try visit.redirect("/login", "confirmed");
+}
+
+fn showAccountOrLogin(visit: *Visit) !void {
+    if (visit.maybe_user != null) {
+        return account.showAccount(visit);
+    }
+
+    try showLogin(visit);
 }
 
 fn queryToken(visit: *Visit) ![]const u8 {
@@ -197,6 +211,9 @@ pub fn reset(database: *fr.Session, visit: *Visit) !void {
 
     // Opening the link proved who owns the address.
     _ = try User.confirmEmail(database, mail_token.user_id, mail_token.email);
+
+    const user = try database.query(User).findBy("id", mail_token.user_id) orelse return error.NotFound;
+    try security.forgetAttempts(database, "login", user.username);
 
     try visit.redirect("/login", "password_reset");
 }

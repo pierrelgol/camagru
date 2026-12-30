@@ -34,8 +34,8 @@
 <ul>
 {{#photos}}
 <li>
-<a href="/photo/{{id}}"><img src="/photo/{{id}}/image" width="800" height="600" alt="Your photo of {{created_at}}"></a>
-<button class="link" type="submit" form="actions" formaction="/photo/{{id}}/delete" data-swap="#strip #flash" data-confirm="Delete this photo for good?">Delete</button>
+<a href="/photo/{{id}}"><img src="/photo/{{id}}/image?v={{version}}" width="800" height="600" alt="Your photo of {{created_at}}"></a>
+<button class="link" type="submit" form="actions" formaction="/photo/{{id}}/delete" data-swap="#strip #flash" data-confirm="Delete this photo for good?" aria-label="Delete your photo of {{created_at}}">Delete</button>
 </li>
 {{/photos}}
 </ul>

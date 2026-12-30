@@ -158,7 +158,15 @@ test "POST /login slows down password guessing" {
         \\  last = await post('/login', { username: 'target', password: 'Wrong42cat' + attempt });
         \\}
         \\includes(last.flash, 'Too many attempts');
+        \\await post('/forgot', { email: 'target@example.org' });
     );
+
+    try site.browse(try format(
+        \\await open('{s}');
+        \\page.fill('#password', 'Changed42cat');
+        \\page.click('.panel button');
+        \\check((await post('/login', {{ username: 'target', password: 'Changed42cat' }})).location === '/studio', 'a reset lifts the lockout');
+    , .{try site.latestMailedPath("target@example.org")}));
 }
 
 test "POST /logout" {
@@ -225,13 +233,22 @@ test "GET /account, POST /account" {
         \\await open('{s}');
         \\includes(await flash(), 'confirmed');
         \\check(await read("document.getElementById('email').value") === 'moved@example.org', 'the new address');
+        \\await open('{s}');
+        \\includes(await flash(), 'expired or was already used');
+        \\check(await count('form[action="/account"]') === 1, 'a used link leaves a member on the account page');
         \\const changed = await post('/account', {{ username: 'renamed2', email: 'moved@example.org', new_password: 'Changed42cat', current_password: 'Launch42cat' }});
         \\includes(changed.flash, 'Your account is updated');
         \\check((await get('/account')).location === '/account', 'still logged in here');
-    , .{try site.latestMailedPath("moved@example.org")}));
+        \\await open('/account');
+        \\includes((await post('/account', {{ username: 'renamed2', email: 'Moved@example.org', new_password: '', current_password: 'Changed42cat' }})).flash, 'once you open the link');
+    , .{ try site.latestMailedPath("moved@example.org"), try site.latestMailedPath("moved@example.org") }));
 
     const user = try User.findByUsername(&site.database, "renamed2") orelse return error.UserNotRenamed;
     try std.testing.expect(!std.mem.eql(u8, user.password_hash, site.password_hash));
+
+    // Two requests can both pass the first check, so the write itself must refuse what is taken.
+    try std.testing.expect(!try User.rename(&site.database, user.id, "Neighbour"));
+    try std.testing.expect(!try User.confirmEmail(&site.database, user.id, "Neighbour@example.org"));
 }
 
 test "pages for members send visitors to the login page" {
@@ -263,6 +280,8 @@ test "GET /studio, POST /studio, GET /photo/:id/image" {
         \\includes(photo.flash, 'Your photo is in the gallery');
         \\const jpeg = await firstBytes(photo.photoPath + '/image');
         \\check(jpeg.type === 'image/jpeg' && jpeg.start[0] === 0xff && jpeg.start[1] === 0xd8, 'a JPEG: ' + JSON.stringify(jpeg));
+        \\
+        \\check(/\/image\?v=\d{10}"/.test((await get('/studio')).html), 'an image address that a new database does not reuse');
         \\
         \\const animation = await capture({ sticker: 'cat', x: '50', y: '50', scale: '50' }, 3);
         \\check(animation.photoCount === 2, 'both photos in the side section');
@@ -355,8 +374,8 @@ test "bonus: live preview follows the sticker, the sliders and the mouse" {
         \\check((await preview())[4] === '80%', 'the size slider resizes the sticker');
         \\await read(`(() => {
         \\  document.getElementById('stage').getBoundingClientRect = () => ({ left: 100, top: 100, width: 400, height: 300 });
-        \\  document.getElementById('overlay').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
-        \\  document.dispatchEvent(new MouseEvent('mousemove', { clientX: 200, clientY: 325 }));
+        \\  document.getElementById('overlay').dispatchEvent(new MouseEvent('mousedown', { clientX: 320, clientY: 235, bubbles: true, cancelable: true }));
+        \\  document.dispatchEvent(new MouseEvent('mousemove', { clientX: 220, clientY: 310 }));
         \\  document.dispatchEvent(new MouseEvent('mouseup'));
         \\  document.dispatchEvent(new MouseEvent('mousemove', { clientX: 500, clientY: 100 }));
         \\})()`);
@@ -552,6 +571,35 @@ test "a password reset cancels a pending email change" {
         \\await open('{s}');
         \\includes(await flash(), 'expired or was already used');
     , .{ try site.latestMailedPath("To: <remediated@"), try site.latestMailedPath("usurper@example.org") }));
+}
+
+test "an email change cancels a pending password reset" {
+    _ = try site.createUser("mover");
+    try site.browseAs("mover",
+        \\await open('/account');
+        \\await post('/forgot', { email: 'mover@example.org' });
+        \\await post('/account', { username: 'mover', email: 'new_home@example.org', new_password: '', current_password: 'Launch42cat' });
+    );
+    try site.browse(try format(
+        \\await open('{s}');
+        \\includes(await flash(), 'confirmed');
+        \\await open('{s}');
+        \\page.fill('#password', 'Stolen42cat');
+        \\page.click('.panel button');
+        \\includes(await flash(), 'expired or was already used');
+    , .{ try site.latestMailedPath("new_home@example.org"), try site.latestMailedPath("To: <mover@") }));
+}
+
+test "confirming someone else's address does not claim it is yours" {
+    _ = try site.createUser("signed_in");
+    try site.browse(
+        \\await open('/');
+        \\await post('/register', { username: 'newborn', email: 'newborn@example.org', password: 'Launch42cat' });
+    );
+    try site.browseAs("signed_in", try format(
+        \\await open('{s}');
+        \\includes(await location(), '/login');
+    , .{try site.latestMailedPath("newborn@example.org")}));
 }
 
 test "the server survived and logged nothing" {
