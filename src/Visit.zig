@@ -109,11 +109,9 @@ fn runChildren(self: *Self, context: *tk.Context) !void {
 fn checkCsrfToken(self: *Self) !void {
     const submitted_token = try self.field("csrf_token");
 
-    if (submitted_token.len != self.csrf_token.len) {
-        return error.Forbidden;
-    }
-
-    if (!std.crypto.timing_safe.eql(security.Token, submitted_token[0..self.csrf_token.len].*, self.csrf_token)) {
+    if (submitted_token.len != self.csrf_token.len or
+        !std.crypto.timing_safe.eql(security.Token, submitted_token[0..self.csrf_token.len].*, self.csrf_token))
+    {
         return error.Forbidden;
     }
 }
