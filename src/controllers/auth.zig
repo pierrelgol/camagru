@@ -44,7 +44,7 @@ pub fn register(database: *fr.Session, visit: *Visit, mailer: *const Mailer) !vo
 
     sendConfirmation(database, visit, mailer, user_id, username, email) catch |err| {
         log.err("confirmation mail not sent: {t}", .{err});
-        try User.delete(database, user_id);
+        try database.delete(User, user_id);
 
         visit.error_message = "We could not send an email to that address. Please try again later.";
         return showRegister(visit);
@@ -158,7 +158,7 @@ pub fn forgot(database: *fr.Session, visit: *Visit, mailer: *const Mailer) !void
         return showForgot(visit);
     }
 
-    if (try User.findByEmail(database, email)) |user| {
+    if (try database.query(User).findBy("email", email)) |user| {
         if (try security.isAttemptAllowed(database, "forgot", user.username, 3)) {
             const token = try MailToken.create(database, visit.io, .reset_password, user.id, user.email);
 
@@ -200,7 +200,8 @@ pub fn reset(database: *fr.Session, visit: *Visit) !void {
         return showForgot(visit);
     };
 
-    try User.setPasswordHash(database, mail_token.user_id, try security.hashPassword(visit.arena, visit.io, password));
+    const password_hash = try security.hashPassword(visit.arena, visit.io, password);
+    try database.update(User, mail_token.user_id, .{ .password_hash = password_hash });
     try User.deleteAllSessions(database, mail_token.user_id);
     try MailToken.deleteAll(database, mail_token.user_id);
 

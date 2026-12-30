@@ -74,10 +74,11 @@ pub fn updateProfile(database: *fr.Session, visit: *Visit, mailer: *const Mailer
         };
     }
 
-    try User.setUsername(database, user.id, username);
+    try database.update(User, user.id, .{ .username = username });
 
     if (new_password.len > 0) {
-        try User.setPasswordHash(database, user.id, try security.hashPassword(visit.arena, visit.io, new_password));
+        const password_hash = try security.hashPassword(visit.arena, visit.io, new_password);
+        try database.update(User, user.id, .{ .password_hash = password_hash });
 
         // Whoever knew the old password is logged out everywhere; this visitor gets a fresh session.
         try User.deleteAllSessions(database, user.id);
